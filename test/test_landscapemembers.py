@@ -246,3 +246,62 @@ landscape:
             homepage_url: https://example.com
 """)
         self.assertEqual([m.name for m in members], ['Example'])
+
+class TestLandscapeMembersMalformedYAML(unittest.TestCase):
+
+    def _load_yaml_string(self, yaml_content,expect_error=True):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            yaml_path = os.path.join(tmpdir, "landscape.yml")
+            with open(yaml_path, "w", encoding="utf-8") as f:
+                f.write(yaml_content)
+
+            lm = LandscapeMembers(Config(),load_data=False)
+            lm.landscapefile = yaml_path
+            level = "ERROR" if expect_error else "INFO"
+            with self.assertLogs(level=level):
+                lm.load_data()
+            return lm.members
+
+    def test_non_mapping_root(self):
+        for payload in ["50_52\n", "- item1\n- item2\n", "just a string\n"]:
+            with self.subTest(payload=payload):
+                self.assertEqual(self._load_yaml_string(payload), [])
+
+    def test_non_list_root_categories(self):
+        for payload in [
+            "landscape: 50_52\n",
+            "categories: 50_52\n",
+            "landscape:\n  not_a_list: true\n",
+        ]:
+            with self.subTest(payload=payload):
+                self.assertEqual(self._load_yaml_string(payload), [])
+
+    def test_non_list_subcategories_and_items(self):
+        for payload in [
+            "landscape:\n  - name: Members\n    subcategories: 123\n",
+            "landscape:\n  - name: Members\n    subcategories:\n      - 123\n",
+            "landscape:\n  - name: Members\n    subcategories:\n      - name: Premier\n        items: 123\n",
+            "landscape:\n  - name: Members\n    subcategories:\n      - name: Premier\n        items:\n          - 123\n",
+        ]:
+            with self.subTest(payload=payload):
+                self.assertEqual(self._load_yaml_string(payload), [])
+
+    def test_non_string_member_fields(self):
+        yaml_content = """
+landscape:
+  - name: Members
+    subcategories:
+      - name: Premier
+        items:
+          - name: 12345
+            logo: 999
+            extra: 42
+            second_path: 777
+          - name: null
+            logo: null
+            extra: null
+"""
+        members = self._load_yaml_string(yaml_content, expect_error=False)
+        self.assertEqual(len(members), 2)
+        self.assertEqual(members[0].name, "12345")
+        self.assertIsNone(members[1].name)
