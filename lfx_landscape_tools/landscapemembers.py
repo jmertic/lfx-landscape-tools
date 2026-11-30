@@ -55,11 +55,11 @@ class LandscapeMembers(Members):
         """Helper method to map a single YAML item to a Member object."""
         logger = logging.getLogger()
         member = Member()
-        member.name = re.sub('{}$'.format(re.escape(self.member_suffix)), '', item.get('name', ''))
+        member.name = re.sub('{}$'.format(re.escape(self.member_suffix)), '', str(item.get('name') or ''))
 
         # Process Logo
         logo = item.get('logo')
-        if logo:
+        if isinstance(logo, str) and logo:
             if urlparse(logo).scheme == '':
                 member.logo = os.path.normpath("{}/{}".format(self.hosted_logos_dir, logo))
             else:
@@ -82,12 +82,13 @@ class LandscapeMembers(Members):
                 break
 
         # Re-evaluate paths if assigning SIGs
-        if self.assignSIGs and hasattr(member, 'second_path'):
+        if self.assignSIGs and isinstance(getattr(member, 'second_path', None), list):
             member.second_path = [p for p in member.second_path if not p.startswith('SIG /')]
 
         # Standard final attributes
         member.homepage_url = item.get('homepage_url')
-        member.linkedin = item.get('extra', {}).get('linkedin_url')
+        extra = item.get('extra')
+        member.linkedin = extra.get('linkedin_url') if isinstance(extra, dict) else None
 
         return member
 
@@ -105,24 +106,40 @@ class LandscapeMembers(Members):
             return
 
         # 2. Determine root category
-        rootcategory = 'landscape' if landscape.get('landscape') else 'categories'
+        rootcategory = 'landscape' if landscape.get('landscape') is not None else 'categories'
 
-        # 3. Find the target category (flattens the first loop)
-        categories = landscape.get(rootcategory) or []
+        # 3. Find the target category
+        categories = landscape.get(rootcategory)
+        if not isinstance(categories, list):
+            if categories is not None:
+                logger.error("Root category '{}' in '{}' is not a list - will not load current landscape data".format(rootcategory, self.landscapefile))
+            return
+
         target_category = next((c for c in categories if isinstance(c, dict) and c.get('name') == self.landscape_category), None)
-
         if not target_category:
             return
 
         # 4. Iterate and process members
-        for subcategory in target_category.get('subcategories') or []:
+        subcategories = target_category.get('subcategories')
+        if not isinstance(subcategories, list):
+            if subcategories is not None:
+                logger.error("Subcategories in category '{}' is not a list - skipping".format(self.landscape_category))
+            return
+
+        for subcategory in subcategories:
             if not isinstance(subcategory, dict):
                 logger.error("Skipping malformed subcategory '{}' in category '{}'".format(subcategory, self.landscape_category))
                 continue
             subcat_name = subcategory.get('name')
             logger.debug("Processing subcategory '{}'...".format(subcat_name))
 
-            for item in subcategory.get('items') or []:
+            items = subcategory.get('items')
+            if not isinstance(items, list):
+                if items is not None:
+                    logger.error("Items in subcategory '{}' is not a list - skipping".format(subcat_name))
+                continue
+
+            for item in items:
                 if not isinstance(item, dict):
                     logger.error("Skipping malformed item '{}' in subcategory '{}'".format(item, subcat_name))
                     continue
