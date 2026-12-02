@@ -305,3 +305,18 @@ landscape:
         self.assertEqual(len(members), 2)
         self.assertEqual(members[0].name, "12345")
         self.assertIsNone(members[1].name)
+
+    def test_non_string_member_keys(self):
+        yaml_content = """
+landscape:
+  - name: Members
+    subcategories:
+      - name: Premier
+        items:
+          - name: Example Corp
+            : empty_key_value
+            123: numeric_key_value
+"""
+        members = self._load_yaml_string(yaml_content, expect_error=False)
+        self.assertEqual(len(members), 1)
+        self.assertEqual(members[0].name, "Example Corp")

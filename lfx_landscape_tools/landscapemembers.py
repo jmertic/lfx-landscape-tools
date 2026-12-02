@@ -51,41 +51,56 @@ class LandscapeMembers(Members):
             logger.exception("Error opening landscape file '{}' - will not load current landscape data - '{}'".format(self.landscapefile, e))
             return None
 
+    def _resolve_logo_path(self, logo):
+        """Normalize relative logo paths against hosted_logos_dir."""
+        if not isinstance(logo, str) or not logo:
+            return None
+        if urlparse(logo).scheme == '':
+            return os.path.normpath("{}/{}".format(self.hosted_logos_dir, logo))
+        return logo
+
+    def _apply_extra_attributes(self, member, item):
+        """Copy arbitrary non-standard string keys from item onto member."""
+        logger = logging.getLogger()
+        skip_keys = {'item', 'name', 'homepage_url', 'logo'}
+        for key, value in item.items():
+            if not isinstance(key, str) or not key:
+                logger.warning("Skipping non-string or empty key '{}' in item '{}'".format(key, member.name))
+                continue
+            if key not in skip_keys:
+                logger.debug("Setting '{}' to '{}' for '{}'".format(key, value, member.name))
+                setattr(member, key, value)
+
+    def _resolve_membership(self, subcategory_name):
+        """Map subcategory name to its configured membership label."""
+        logger = logging.getLogger()
+        for ls in self.landscape_subcategories:
+            if subcategory_name == ls.get('category'):
+                logger.debug("Parsing subcategory '{}' to landscape subcategory '{}'".format(subcategory_name, ls.get('name')))
+                return ls.get('name')
+        return None
+
     def _process_member_item(self, item, subcategory_name):
         """Helper method to map a single YAML item to a Member object."""
         logger = logging.getLogger()
         member = Member()
         member.name = re.sub('{}$'.format(re.escape(self.member_suffix)), '', str(item.get('name') or ''))
 
-        # Process Logo
-        logo = item.get('logo')
-        if isinstance(logo, str) and logo:
-            if urlparse(logo).scheme == '':
-                member.logo = os.path.normpath("{}/{}".format(self.hosted_logos_dir, logo))
-            else:
-                member.logo = logo
+        logo = self._resolve_logo_path(item.get('logo'))
+        if logo:
+            member.logo = logo
 
         logger.info("Found Landscape Member '{}'".format(member.name))
 
-        # Dynamically set arbitrary attributes, skipping standard ones
-        skip_keys = {'item', 'name', 'homepage_url', 'logo'}
-        for key, value in item.items():
-            if key not in skip_keys:
-                logger.debug("Setting '{}' to '{}' for '{}'".format(key, value, member.name))
-                setattr(member, key, value)
+        self._apply_extra_attributes(member, item)
 
-        # Match subcategory to determine membership
-        for ls in self.landscape_subcategories:
-            if subcategory_name == ls.get('category'):
-                logger.debug("Parsing subcategory '{}' to landscape subcategory '{}'".format(subcategory_name, ls.get('name')))
-                member.membership = ls.get('name')
-                break
+        membership = self._resolve_membership(subcategory_name)
+        if membership:
+            member.membership = membership
 
-        # Re-evaluate paths if assigning SIGs
         if self.assignSIGs and isinstance(getattr(member, 'second_path', None), list):
             member.second_path = [p for p in member.second_path if not p.startswith('SIG /')]
 
-        # Standard final attributes
         member.homepage_url = item.get('homepage_url')
         extra = item.get('extra')
         member.linkedin = extra.get('linkedin_url') if isinstance(extra, dict) else None
