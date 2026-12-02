@@ -70,6 +70,9 @@ class LandscapeMembers(Members):
         # Dynamically set arbitrary attributes, skipping standard ones
         skip_keys = {'item', 'name', 'homepage_url', 'logo'}
         for key, value in item.items():
+            if not isinstance(key, str) or not key:
+                logger.warning("Skipping non-string or empty key '{}' in item '{}'".format(key, member.name))
+                continue
             if key not in skip_keys:
                 logger.debug("Setting '{}' to '{}' for '{}'".format(key, value, member.name))
                 setattr(member, key, value)
