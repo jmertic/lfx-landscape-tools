@@ -37,6 +37,7 @@ class LFXProjects(Members):
     addPMOManagedStatus = True
     addParentProject = True
     addCategory = True
+    addLegalParent = True
     landscape_projects_levels = {}
 
     def processConfig(self, config: type[Config]):
@@ -45,6 +46,7 @@ class LFXProjects(Members):
         self.addIndustrySector = config.projects_add_industry_sector
         self.addPMOManagedStatus = config.projects_add_pmo_managed_status
         self.addParentProject = config.projects_add_parent_project
+        self.addLegalParent = config.projects_add_legal_parent
         self.addCategory = config.projects_add_category
         self.defaultCrunchbase = config.projects_default_crunchbase
         self.artwork_repo_url = config.artwork_repo_url
@@ -86,6 +88,9 @@ class LFXProjects(Members):
             if parent_project and "Membership" in parent_project.get("Model", []):
                 cleaned_name = parent_project.get("Name", "").replace("/", ":")
                 second_path.append('Project Group / {}'.format(cleaned_name))
+                # For now, only show LF Europe legal parent projects
+                if self.addLegalParent and record.get('LegalParent') and record.get('LegalParent').get('Name','') == 'Linux Foundation Europe':
+                    second_path.append('LF Europe Hosted Projects / {}'.format(cleaned_name))
 
         if self.addPMOManagedStatus and record.get('HasProgramManager'):
             second_path.append('PMO Managed / All')
@@ -98,6 +103,7 @@ class LFXProjects(Members):
             for sector in record['TechnologySector'].split(";"):
                 cleaned_sector = sector.replace("/", ":")
                 second_path.append('Technology Sector / {}'.format(cleaned_sector))
+
 
         return second_path
 
