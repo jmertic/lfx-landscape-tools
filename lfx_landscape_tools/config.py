@@ -45,6 +45,7 @@ class Config:
     projects_add_industry_sector = False
     projects_add_pmo_managed_status = False
     projects_add_parent_project = False
+    projects_add_legal_parent = False
     projects_add_category = True
     projects_default_crunchbase = 'https://www.crunchbase.com/organization/linux-foundation'
     projects_filter_by_parent_slug = True
@@ -78,6 +79,7 @@ class Config:
             self.projects_add_industry_sector = data_loaded.get('projectsAddIndustrySector',Config.projects_add_industry_sector)
             self.projects_add_pmo_managed_status = data_loaded.get('projectsAddPMOManagedStatus',Config.projects_add_pmo_managed_status)
             self.projects_add_parent_project = data_loaded.get('projectsAddParentProject',Config.projects_add_parent_project)
+            self.projects_add_legal_parent = data_loaded.get('projectsAddLegalParent',Config.projects_add_legal_parent)
             self.projects_add_category = data_loaded.get('projectsAddCategory',Config.projects_add_category)
             self.projects_default_crunchbase = data_loaded.get('projectsDefaultCrunchbase',Config.projects_default_crunchbase)
             self.projects_filter_by_parent_slug = data_loaded.get('projectsFilterByParentSlug',Config.projects_filter_by_parent_slug)
