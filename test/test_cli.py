@@ -207,6 +207,7 @@ class TestCli(unittest.TestCase):
             stale_file.write_text("<svg>stale</svg>", encoding="utf-8")
 
             self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
+            self.mock_config.return_value.basedir = tmpdir
             self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {
                 "landscape": [{"name": "Category", "subcategories": [{
                     "name": "Subcategory", "items": [{
@@ -327,6 +328,7 @@ class TestCli(unittest.TestCase):
             (logos_dir / "ghost.svg").write_text("<svg/>", encoding="utf-8")
 
             self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
+            self.mock_config.return_value.basedir = tmpdir
             self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {"categories": []}
 
             config_path = Path(tmpdir) / "config.yml"
@@ -351,6 +353,7 @@ class TestCli(unittest.TestCase):
             (logos_dir / "locked.svg").write_text("<svg/>", encoding="utf-8")
 
             self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
+            self.mock_config.return_value.basedir = tmpdir
             self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {"categories": []}
 
             config_path = Path(tmpdir) / "config.yml"
@@ -401,6 +404,48 @@ class TestCli(unittest.TestCase):
         Cli()
         self.mock_svg.assert_called_once_with(filename='test.svg')
         mock_print.assert_called_once_with("Logo is valid")
+
+class TestRemoveStaleLogosPaths(unittest.TestCase):
+    @patch('lfx_landscape_tools.config.Config._lookup_project_from_slug')
+    @patch('lfx_landscape_tools.config.Config._lookup_slug_from_project')
+    def test_cleanup_uses_config_basedir(self, mock_slug, mock_project):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            for explicit_basedir in (False, True):
+                with self.subTest(explicit_basedir=explicit_basedir):
+                    config_dir = root / str(explicit_basedir) / "config"
+                    config_dir.mkdir(parents=True)
+                    landscape_dir = root / str(explicit_basedir) / "landscape" if explicit_basedir else config_dir
+                    landscape_dir.mkdir(exist_ok=True)
+                    logos_dir = landscape_dir / "logos"
+                    logos_dir.mkdir()
+                    active = logos_dir / "active.svg"
+                    stale = logos_dir / "stale.svg"
+                    active.write_text("<svg/>", encoding="utf-8")
+                    stale.write_text("<svg/>", encoding="utf-8")
+                    (landscape_dir / "landscape.yml").write_text(
+                        "landscape:\n- name: Category\n  subcategories:\n  - name: Subcategory\n"
+                        "    items:\n    - name: Item\n      homepage_url: https://example.com\n"
+                        "      logo: active.svg\n", encoding="utf-8"
+                    )
+
+                    other_logos = root / str(explicit_basedir) / "other" / "logos"
+                    other_logos.mkdir(parents=True)
+                    other_logo = other_logos / "other.svg"
+                    other_logo.write_text("<svg/>", encoding="utf-8")
+                    config_path = config_dir / "config.yml"
+                    config = "slug: test\nproject: test\nhostedLogosDir: logos\n"
+                    if explicit_basedir:
+                        config += f"basedir: {landscape_dir}\n"
+                    config_path.write_text(config, encoding="utf-8")
+
+                    args = SimpleNamespace(configfile=str(config_path), basedir=str(other_logos.parent))
+                    Cli.__new__(Cli).removestalelogos(args)
+
+                    self.assertTrue(active.exists())
+                    self.assertFalse(stale.exists())
+                    self.assertTrue(other_logo.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

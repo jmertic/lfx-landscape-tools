@@ -214,7 +214,7 @@ class Cli:
             sys.exit("Cannot remove stale logos: landscape could not be loaded or has an invalid structure")
         logos = self._extract_logos(landscape)
 
-        with os.scandir(os.path.join(args.basedir,config.hosted_logos_dir)) as hostedlogos:
+        with os.scandir(os.path.join(config.basedir,config.hosted_logos_dir)) as hostedlogos:
             for hostedlogo in hostedlogos:
                 if hostedlogo.name not in logos:
                     logging.getLogger().info(f"`{hostedlogo.name}` not used in landscape - deleting.")
