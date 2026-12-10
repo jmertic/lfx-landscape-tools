@@ -42,8 +42,6 @@ class Cli:
         lfx_parent = ArgumentParser(add_help=False)
         lfx_parent.add_argument("-c", "--config", dest="configfile", default=self._defaultconfigfile,
                                 help="name of YAML config file")
-        lfx_parent.add_argument("-d", "--dir", dest="basedir", default=".",
-                                type=self._dir_path, help="path to where landscape directory is")
 
         lfx_commands = [
             ("build_members", "Replace current members with latest from LFX", self.buildmembers),
