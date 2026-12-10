@@ -211,7 +211,7 @@ class Cli:
         config = self._load_config(args.configfile)
         logos = self._extract_logos(LandscapeMembers(config,load_data=False).load_landscape_yaml())
 
-        with os.scandir(os.path.join(args.basedir,config.hosted_logos_dir)) as hostedlogos:
+        with os.scandir(os.path.join(config.basedir,config.hosted_logos_dir)) as hostedlogos:
             for hostedlogo in hostedlogos:
                 if hostedlogo.name not in logos:
                     logging.getLogger().info(f"`{hostedlogo.name}` not used in landscape - deleting.")
