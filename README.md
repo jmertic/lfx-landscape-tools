@@ -97,7 +97,7 @@ jobs:
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
-      - uses: jmertic/lfx-landscape-tools@d4ff79ba4b5eb144ed49f90a2b9daa6117ff3aa1 # 20261204
+      - uses: jmertic/lfx-landscape-tools@11a535b808401d051d7e2fba1448b044e1b1db56 # 20261210
         with:
           project_processing: skip # see options in action.yml
         env:
@@ -131,7 +131,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: jmertic/lfx-landscape-tools@d4ff79ba4b5eb144ed49f90a2b9daa6117ff3aa1 # 20261204
+      - uses: jmertic/lfx-landscape-tools@11a535b808401d051d7e2fba1448b044e1b1db56 # 20261210
         with:
           project_processing: skip # see options in action.yml
         env:
