@@ -42,8 +42,6 @@ class Cli:
         lfx_parent = ArgumentParser(add_help=False)
         lfx_parent.add_argument("-c", "--config", dest="configfile", default=self._defaultconfigfile,
                                 help="name of YAML config file")
-        lfx_parent.add_argument("-d", "--dir", dest="basedir", default=".",
-                                type=self._dir_path, help="path to where landscape directory is")
 
         lfx_commands = [
             ("build_members", "Replace current members with latest from LFX", self.buildmembers),
@@ -209,9 +207,16 @@ class Cli:
 
     def removestalelogos(self,args):
         config = self._load_config(args.configfile)
-        logos = self._extract_logos(LandscapeMembers(config,load_data=False).load_landscape_yaml())
+        landscape = LandscapeMembers(config,load_data=False).load_landscape_yaml(errors='strict')
+        if not self._valid_cleanup_landscape(landscape):
+            sys.exit("Cannot remove stale logos: landscape could not be loaded or has an invalid structure")
+        logos = {
+            os.path.normpath(logo)
+            for logo in self._extract_logos(landscape)
+            if isinstance(logo, str)
+        }
 
-        with os.scandir(os.path.join(args.basedir,config.hosted_logos_dir)) as hostedlogos:
+        with os.scandir(os.path.join(config.basedir,config.hosted_logos_dir)) as hostedlogos:
             for hostedlogo in hostedlogos:
                 if hostedlogo.name not in logos:
                     logging.getLogger().info(f"`{hostedlogo.name}` not used in landscape - deleting.")
@@ -221,6 +226,28 @@ class Cli:
                         logging.getLogger().warning("File was already deleted or does not exist.")
                     except PermissionError:
                         logging.getLogger().exception("Permission denied: file may be open or read-only.")
+
+    def _valid_cleanup_landscape(self, landscape):
+        if not isinstance(landscape, dict):
+            return False
+        roots = [key for key in ('categories', 'landscape') if key in landscape]
+        if len(roots) != 1 or not isinstance(landscape[roots[0]], list):
+            return False
+        for category in landscape[roots[0]]:
+            if (not isinstance(category, dict) or not isinstance(category.get('name'), str)
+                    or not category['name'] or not isinstance(category.get('subcategories'), list)):
+                return False
+            for subcategory in category['subcategories']:
+                if (not isinstance(subcategory, dict) or not isinstance(subcategory.get('name'), str)
+                        or not subcategory['name'] or not isinstance(subcategory.get('items'), list)):
+                    return False
+                for item in subcategory['items']:
+                    if not isinstance(item, dict) or any(
+                        not isinstance(item.get(key), str) or not item[key]
+                        for key in ('name', 'homepage_url', 'logo')
+                    ):
+                        return False
+        return True
 
     def validatedata(self,args):
         schema = "https://raw.githubusercontent.com/cncf/landscape2/refs/heads/main/docs/config/schema/data.schema.json"

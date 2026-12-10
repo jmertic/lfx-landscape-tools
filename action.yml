@@ -86,6 +86,12 @@ runs:
       env:
         GITHUB_TOKEN: ${{ env.token }}
         GH_TOKEN: ${{ env.token }}
+    - name: Remove logos no longer used
+      shell: bash
+      run: lfx_landscape -s -l debug --logfile ${{ inputs.logfile }} removestalelogos -c ${{ inputs.configfile }}
+      env:
+        GITHUB_TOKEN: ${{ env.token }}
+        GH_TOKEN: ${{ env.token }}
     - name: Save logfiles file
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
