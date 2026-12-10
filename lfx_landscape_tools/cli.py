@@ -210,7 +210,11 @@ class Cli:
         landscape = LandscapeMembers(config,load_data=False).load_landscape_yaml(errors='strict')
         if not self._valid_cleanup_landscape(landscape):
             sys.exit("Cannot remove stale logos: landscape could not be loaded or has an invalid structure")
-        logos = self._extract_logos(landscape)
+        logos = {
+            os.path.normpath(logo)
+            for logo in self._extract_logos(landscape)
+            if isinstance(logo, str)
+        }
 
         with os.scandir(os.path.join(config.basedir,config.hosted_logos_dir)) as hostedlogos:
             for hostedlogo in hostedlogos:
