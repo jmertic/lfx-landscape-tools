@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import os
 
 from lfx_landscape_tools.cli import Cli
+from lfx_landscape_tools.landscapemembers import LandscapeMembers
 from lfx_landscape_tools.svglogo import SVGLogo
 
 
@@ -207,7 +208,11 @@ class TestCli(unittest.TestCase):
 
             self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
             self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {
-                "landscape": [{"items": [{"logo": "active.svg"}]}]
+                "landscape": [{"name": "Category", "subcategories": [{
+                    "name": "Subcategory", "items": [{
+                        "name": "Item", "homepage_url": "https://example.com", "logo": "active.svg"
+                    }]
+                }]}]
             }
 
             with patch('os.chdir'):
@@ -221,6 +226,96 @@ class TestCli(unittest.TestCase):
                 self.mock_config.return_value, load_data=False
             )
 
+    def test_removestalelogos_rejects_invalid_structure(self):
+        cli_manual = Cli.__new__(Cli)
+        valid_category = {"name": "Category", "subcategories": [{
+            "name": "Subcategory", "items": [{
+                "name": "Item", "homepage_url": "https://example.com", "logo": "active.svg"
+            }]
+        }]}
+        invalid_landscapes = [
+            None, [], {}, {"categories": None}, {"categories": {}},
+            {"categories": [], "landscape": []},
+            {"categories": [None]}, {"categories": [{"name": "Category"}]},
+            {"categories": [{"name": "Category", "subcategories": [None]}]},
+            {"categories": [{"name": "Category", "subcategories": [{"name": "Subcategory"}]}]},
+            {"categories": [{"name": "Category", "subcategories": [{
+                "name": "Subcategory", "items": [None]
+            }]}]},
+            {"categories": [valid_category, {"name": "Invalid", "subcategories": [{
+                "name": "Subcategory", "items": [{"name": "Item", "homepage_url": "https://example.com"}]
+            }]}]},
+            {"categories": [{"name": "Category", "subcategories": [{
+                "name": "Subcategory", "items": [{
+                    "name": "Item", "homepage_url": "https://example.com", "logo": None
+                }]
+            }]}]},
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            logos_dir = Path(tmpdir) / "hosted_logos"
+            logos_dir.mkdir()
+            logo = logos_dir / "active.svg"
+            logo.write_text("<svg/>", encoding="utf-8")
+            self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
+            args = SimpleNamespace(configfile="config.yml", basedir=tmpdir)
+            with patch.object(cli_manual, '_load_config', return_value=self.mock_config.return_value):
+                for landscape in invalid_landscapes:
+                    with self.subTest(landscape=landscape):
+                        self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = landscape
+                        with self.assertRaises(SystemExit):
+                            cli_manual.removestalelogos(args)
+                        self.assertTrue(logo.exists())
+
+    def test_removestalelogos_rejects_unreadable_landscape(self):
+        cli_manual = Cli.__new__(Cli)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            logos_dir = Path(tmpdir) / "hosted_logos"
+            logos_dir.mkdir()
+            logo = logos_dir / "active.svg"
+            logo.write_text("<svg/>", encoding="utf-8")
+            config = SimpleNamespace(
+                basedir=tmpdir, landscapefile="landscape.yml", hosted_logos_dir="hosted_logos",
+                landscape_category="Members", landscape_subcategories=[], view="members",
+                member_suffix="", projects_assign_sigs=False,
+            )
+            args = SimpleNamespace(configfile="config.yml", basedir=tmpdir)
+            landscape_file = Path(tmpdir) / "landscape.yml"
+            with patch.object(cli_manual, '_load_config', return_value=config), \
+                    patch('lfx_landscape_tools.cli.LandscapeMembers', LandscapeMembers):
+                for content in (None, b"categories: [", b"categories: []\xff"):
+                    with self.subTest(content=content):
+                        if content is not None:
+                            landscape_file.write_bytes(content)
+                        with self.assertLogs(level='ERROR'), self.assertRaises(SystemExit):
+                            cli_manual.removestalelogos(args)
+                        self.assertTrue(logo.exists())
+
+    def test_removestalelogos_with_categories_root(self):
+        cli_manual = Cli.__new__(Cli)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            logos_dir = Path(tmpdir) / "hosted_logos"
+            logos_dir.mkdir()
+            active = logos_dir / "active.svg"
+            stale = logos_dir / "stale.svg"
+            active.write_text("<svg/>", encoding="utf-8")
+            stale.write_text("<svg/>", encoding="utf-8")
+            (Path(tmpdir) / "landscape.yml").write_text(
+                "categories:\n- name: Category\n  subcategories:\n  - name: Subcategory\n"
+                "    items:\n    - name: Item\n      homepage_url: https://example.com\n"
+                "      logo: active.svg\n", encoding="utf-8"
+            )
+            config = SimpleNamespace(
+                basedir=tmpdir, landscapefile="landscape.yml", hosted_logos_dir="hosted_logos",
+                landscape_category="Members", landscape_subcategories=[], view="members",
+                member_suffix="", projects_assign_sigs=False,
+            )
+            args = SimpleNamespace(configfile="config.yml", basedir=tmpdir)
+            with patch.object(cli_manual, '_load_config', return_value=config), \
+                    patch('lfx_landscape_tools.cli.LandscapeMembers', LandscapeMembers):
+                cli_manual.removestalelogos(args)
+            self.assertTrue(active.exists())
+            self.assertFalse(stale.exists())
+
     @patch('lfx_landscape_tools.cli.os.remove', side_effect=FileNotFoundError)
     def test_removestalelogos_file_not_found(self, mock_remove):
         """Verify removestalelogos logs a warning if a stale file disappears before deletion."""
@@ -232,7 +327,7 @@ class TestCli(unittest.TestCase):
             (logos_dir / "ghost.svg").write_text("<svg/>", encoding="utf-8")
 
             self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
-            self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {}
+            self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {"categories": []}
 
             config_path = Path(tmpdir) / "config.yml"
             config_path.write_text("slug: test\n", encoding="utf-8")
@@ -256,7 +351,7 @@ class TestCli(unittest.TestCase):
             (logos_dir / "locked.svg").write_text("<svg/>", encoding="utf-8")
 
             self.mock_config.return_value.hosted_logos_dir = "hosted_logos"
-            self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {}
+            self.mock_landscapemembers.return_value.load_landscape_yaml.return_value = {"categories": []}
 
             config_path = Path(tmpdir) / "config.yml"
             config_path.write_text("slug: test\n", encoding="utf-8")

@@ -38,11 +38,11 @@ class LandscapeMembers(Members):
         self.hosted_logos_dir = os.path.join(config.basedir,config.hosted_logos_dir)
         self.assignSIGs = config.projects_assign_sigs
 
-    def load_landscape_yaml(self):
+    def load_landscape_yaml(self, errors='ignore'):
         """Helper method to load and parse the landscape YAML file."""
         logger = logging.getLogger()
         try:
-            with open(self.landscapefile, 'r', encoding="utf8", errors='ignore') as f:
+            with open(self.landscapefile, 'r', encoding="utf8", errors=errors) as f:
                 logger.debug("Successfully opened landscape file '{}'".format(self.landscapefile))
                 data = ruamel.yaml.YAML().load(f)
                 logger.debug("Successfully parsed yaml output in landscape file '{}'".format(self.landscapefile))
