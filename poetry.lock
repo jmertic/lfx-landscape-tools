@@ -763,21 +763,21 @@ files = [
 
 [[package]]
 name = "pygithub"
-version = "2.10.0"
+version = "2.11.0"
 description = "Use the full Github API v3"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "pygithub-2.10.0-py3-none-any.whl", hash = "sha256:192ada2a76e4afc7d6b37e500c9bfeba1731e6506697445a5ba1c4af8bf0b924"},
-    {file = "pygithub-2.10.0.tar.gz", hash = "sha256:90ff24ef1cd1bd57124c2a3869cafee9d7b066909129ecdaba2c2d1903bc118d"},
+    {file = "pygithub-2.11.0-py3-none-any.whl", hash = "sha256:0e6889aacd0eafc1dae4bf704bd6fa00710ff3070bf554ba69b6c4ff2c964a89"},
+    {file = "pygithub-2.11.0.tar.gz", hash = "sha256:84b8c0d7adcf3097d314f6bd1859621c24f1950199574840705fdb957ad9ca10"},
 ]
 
 [package.dependencies]
 pyjwt = {version = ">=2.4.0", extras = ["crypto"]}
 pynacl = ">=1.4.0"
 requests = ">=2.14.0"
-typing-extensions = ">=4.5.0"
+typing-extensions = {version = ">=4.5.0", markers = "python_version < \"3.13\""}
 urllib3 = ">=1.26.0"
 
 [[package]]
@@ -854,14 +854,14 @@ files = [
 
 [[package]]
 name = "python-slugify"
-version = "9.2.0"
+version = "9.2.1"
 description = "A Python slugify application that also handles Unicode"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "python_slugify-9.2.0-py3-none-any.whl", hash = "sha256:7298dcfc65e9ccdf834b3c398f163af0d09a9a8fc1ee6a7b2dffd8d38bfb756e"},
-    {file = "python_slugify-9.2.0.tar.gz", hash = "sha256:cee32948083476013804de1667724fb1362dacb71e47b1d5d92adf8db6ee3298"},
+    {file = "python_slugify-9.2.1-py3-none-any.whl", hash = "sha256:e8632a79ae1acda22ce0fc0d57e996dcd996fcb8fab6e4bfdf94c60ad7bfa0d8"},
+    {file = "python_slugify-9.2.1.tar.gz", hash = "sha256:6fc4952279d6f757f4d1a3f4818a2a712d17aeaa38e5123a44bda56df81fe37c"},
 ]
 
 [package.dependencies]
@@ -1413,4 +1413,4 @@ crypto-eth-addresses = ["eth-hash[pycryptodome] (>=0.7.0)"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">= 3.12"
-content-hash = "87684e6a048d3041f2f8e7cbe40c64ad1f1074c8d2427074d1976f89f1de8978"
+content-hash = "c7aa9b61138a1fd85921c03ec470c4e6d8d3df8746561d541cddb066edec30dd"
