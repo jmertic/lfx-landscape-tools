@@ -117,6 +117,7 @@ runs:
         title: "Update Landscape from LFX ${{ steps.date.outputs.time }}"
         commit-message: Update Landscape from LFX
         signoff: true
+        sign-commits: true
     - name: Enable Pull Request Automerge
       if: steps.cpr.outputs.pull-request-number != ''
       shell: bash
